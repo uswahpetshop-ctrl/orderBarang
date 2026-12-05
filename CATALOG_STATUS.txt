@@ -1,17 +1,21 @@
-KATALOG PROTOTIPE - 940 ITEM
+KATALOG PROTOTIPE - 1.148 ITEM
 Pasir: 69
 Karungan: 138
 Kaleng: 128
 Freshpack: 169
 Pouch: 166
 Creamy: 101
+Aksesoris: 208
 Burung: 50
 Ikan: 43
 Obat/Vitamin: 57
 Shampoo: 13
 Susu: 6
 
-BELUM DIMASUKKAN:
-Aksesoris (208 item, menunggu daftar sumber).
+SEMUA 12 KATEGORI SUDAH DIMASUKKAN.
 
-Catatan: Data kategori Burung, Ikan, Obat/Vitamin, Shampoo, dan Susu ditambahkan dari daftar yang disalin pengguna. Kategori Vitamin/Obat dinormalisasi menjadi Obat/Vitamin agar sesuai dengan kategori aplikasi. Tidak ada harga.
+Catatan:
+- Data Aksesoris ditambahkan dari daftar 208 item yang dikirim pengguna.
+- Kode barang tidak ditemukan bentrok dengan katalog sebelumnya.
+- Kategori Vitamin/Obat dinormalisasi menjadi Obat/Vitamin agar sesuai dengan kategori aplikasi.
+- Tidak ada harga.
