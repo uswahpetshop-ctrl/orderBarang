@@ -224,6 +224,7 @@ public class MainActivity extends Activity {
             String[] lines=orderText(o).split("\n");
             int pageNumber=1;
             int index=0;
+            String carry="";
             PdfDocument.Page page=null;
             Canvas canvas=null;
             Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -233,7 +234,7 @@ public class MainActivity extends Activity {
             heading.setColor(Color.rgb(27,105,78)); heading.setTextSize(13); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             title.setColor(Color.rgb(32,42,55)); title.setTextSize(18); title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             int y=0;
-            while(index<lines.length){
+            while(index<lines.length || !carry.isEmpty()){
                 PdfDocument.PageInfo pi=new PdfDocument.PageInfo.Builder(595,842,pageNumber).create();
                 page=pdf.startPage(pi); canvas=page.getCanvas();
                 canvas.drawText("RINCIAN PESANAN BARANG",42,48,title);
@@ -242,8 +243,9 @@ public class MainActivity extends Activity {
                 Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(220,226,230));rule.setStrokeWidth(1);
                 canvas.drawLine(42,80,553,80,rule);
                 y=108;
-                while(index<lines.length && y<790){
-                    String line=lines[index++];
+                while((index<lines.length || !carry.isEmpty()) && y<790){
+                    String line;
+                    if(!carry.isEmpty()){line=carry;carry="";}else{line=lines[index++];}
                     if(line.trim().isEmpty()){y+=7;continue;}
                     boolean isCategory=!line.startsWith("• ");
                     if(isCategory){
@@ -263,7 +265,7 @@ public class MainActivity extends Activity {
                             y+=16;
                             if(y>=790 && !remaining.isEmpty()){
                                 // Sisa baris akan dilanjutkan pada halaman berikutnya.
-                                lines[index-1]="• "+remaining;
+                                carry="• "+remaining;
                                 break;
                             }
                         }
