@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     private String currentCategory = "";
     private EditText searchBox;
     private EditText noteBox;
+    private Button cartButton;
     private DB db;
     private final int ink = Color.rgb(32, 42, 55);
     private final int green = Color.rgb(27, 132, 91);
@@ -36,8 +37,8 @@ public class MainActivity extends Activity {
         String unitLabel() { return unit1 == null ? "" : unit1; }
     }
     static class BasketItem {
-        Product p; int qty;
-        BasketItem(Product p, int q) { this.p=p; qty=q; }
+        Product p; int qty; String unit;
+        BasketItem(Product p, int q, String u) { this.p=p; qty=q; unit=u; }
     }
     static class Order {
         long id; String number, created, note, json;
@@ -104,10 +105,22 @@ public class MainActivity extends Activity {
         if(!first) builder.setNegativeButton("Batal",(d,w)->showHome());
         builder.show();
     }
+    private int basketQuantity(){int total=0;for(BasketItem item:basket.values())total+=item.qty;return total;}
+    private String basketLabel(){return "LIHAT KERANJANG ("+basketQuantity()+")";}
+    private String basketKey(Product p,String unit){return p.code+"|"+unit;}
+    private ArrayList<String> productUnits(Product p){
+        ArrayList<String> units=new ArrayList<>();
+        if(p.unit1!=null&&!p.unit1.trim().isEmpty())units.add(p.unit1.trim());
+        if(p.unit2!=null&&!p.unit2.trim().isEmpty()&&!units.contains(p.unit2.trim()))units.add(p.unit2.trim());
+        if(p.unit3!=null&&!p.unit3.trim().isEmpty()&&!units.contains(p.unit3.trim()))units.add(p.unit3.trim());
+        if(units.isEmpty())units.add("Unit");
+        return units;
+    }
+
     private void showCategories(){base("PILIH KATEGORI");screen.addView(text("Pilih kategori, lalu cari barang berdasarkan nama atau kode.",14,Color.DKGRAY,false));gap(screen,8);
         for(String cat:CATEGORIES){long count=0;for(Product p:products)if(p.category.equals(cat))count++;
             Button b=button(cat+"   ·   "+count+" barang",()->{currentCategory=cat;showProductList(false);});screen.addView(b);}
-        screen.addView(button("LIHAT KERANJANG ("+basket.size()+")",this::showBasket));screen.addView(button("KEMBALI",this::showHome));
+        cartButton=button(basketLabel(),this::showBasket);screen.addView(cartButton);screen.addView(button("KEMBALI",this::showHome));
     }
     private void showProductList(boolean all){base(all?"KATALOG BARANG":currentCategory.toUpperCase(Locale.ROOT));
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setHint("Cari nama barang atau kode...");searchBox.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);screen.addView(searchBox);
@@ -119,19 +132,41 @@ public class MainActivity extends Activity {
                 row.addView(desc,new LinearLayout.LayoutParams(0,-2,1));Button add=button("TAMBAH",()->addProduct(p));row.addView(add);list.addView(row);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);list.addView(line,lp(-1,1));shown++;}
             if(shown==0)list.addView(text("Tidak ada barang yang cocok.",14,Color.GRAY,false));};
         searchBox.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){render.run();}public void afterTextChanged(android.text.Editable e){}});render.run();
-        gap(screen,10);screen.addView(button("LIHAT KERANJANG ("+basket.size()+")",this::showBasket));screen.addView(button("KEMBALI KE KATEGORI",showBackCategories()));
+        gap(screen,10);cartButton=button(basketLabel(),this::showBasket);screen.addView(cartButton);screen.addView(button("KEMBALI KE KATEGORI",showBackCategories()));
     }
     private Runnable showBackCategories(){return this::showCategories;}
-    private void addProduct(Product p){EditText q=new EditText(this);q.setInputType(InputType.TYPE_CLASS_NUMBER);q.setSingleLine(true);q.setText("1");new AlertDialog.Builder(this).setTitle("Jumlah: "+p.name).setView(q).setPositiveButton("Tambahkan",(d,w)->{try{int n=Integer.parseInt(q.getText().toString().trim());if(n<=0)throw new Exception();BasketItem old=basket.get(p.code);if(old==null)basket.put(p.code,new BasketItem(p,n));else old.qty+=n;toast("Barang ditambahkan ke keranjang");}catch(Exception e){toast("Jumlah harus lebih dari 0");}}).setNegativeButton("Batal",null).show();}
+    private void addProduct(Product p){
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(8,4,8,0);
+        TextView unitTitle=text("Pilih satuan",13,ink,true);form.addView(unitTitle);
+        ArrayList<String> units=productUnits(p);
+        Spinner unitSpinner=new Spinner(this);
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,units);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        unitSpinner.setAdapter(adapter);form.addView(unitSpinner);
+        TextView qtyTitle=text("Jumlah",13,ink,true);form.addView(qtyTitle);
+        EditText q=new EditText(this);q.setInputType(InputType.TYPE_CLASS_NUMBER);q.setSingleLine(true);q.setText("1");q.setHint("Masukkan jumlah");form.addView(q);
+        new AlertDialog.Builder(this).setTitle("Tambah: "+p.name).setView(form).setPositiveButton("Tambahkan",(d,w)->{
+            try{
+                int n=Integer.parseInt(q.getText().toString().trim());
+                if(n<=0)throw new Exception();
+                String unit=String.valueOf(unitSpinner.getSelectedItem());
+                String key=basketKey(p,unit);
+                BasketItem old=basket.get(key);
+                if(old==null)basket.put(key,new BasketItem(p,n,unit));else old.qty+=n;
+                if(cartButton!=null)cartButton.setText(basketLabel());
+                toast("Barang ditambahkan: "+n+" "+unit);
+            }catch(Exception e){toast("Jumlah harus berupa angka lebih dari 0");}
+        }).setNegativeButton("Batal",null).show();
+    }
 
     private void showBasket(){base("KERANJANG PESANAN");if(basket.isEmpty()){screen.addView(text("Belum ada barang dalam keranjang.",15,Color.GRAY,false));screen.addView(button("PILIH BARANG",this::showCategories));screen.addView(button("BERANDA",this::showHome));return;}
         int count=0;for(BasketItem i:basket.values())count+=i.qty;
         screen.addView(text(basket.size()+" jenis barang • Total kuantitas "+count,14,Color.DKGRAY,true));gap(screen,8);
-        for(BasketItem item:new ArrayList<>(basket.values())){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(0,8,0,8);row.addView(text(item.p.category+" · "+item.p.name,14,ink,true));row.addView(text(item.p.code+" · "+item.p.unit1,11,Color.GRAY,false));LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);TextView qty=text("Jumlah: "+item.qty,14,ink,true);controls.addView(qty,new LinearLayout.LayoutParams(0,-2,1));controls.addView(button("−",()->{item.qty--;if(item.qty<=0)basket.remove(item.p.code);showBasket();}));controls.addView(button("+",()->{item.qty++;showBasket();}));controls.addView(button("Hapus",()->{basket.remove(item.p.code);showBasket();}));row.addView(controls);screen.addView(row);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}
+        for(BasketItem item:new ArrayList<>(basket.values())){LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(0,8,0,8);row.addView(text(item.p.category+" · "+item.p.name,14,ink,true));row.addView(text(item.p.code+" · Satuan: "+item.unit,11,Color.GRAY,false));LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);TextView qty=text("Jumlah: "+item.qty+" "+item.unit,14,ink,true);controls.addView(qty,new LinearLayout.LayoutParams(0,-2,1));controls.addView(button("−",()->{item.qty--;if(item.qty<=0)basket.remove(basketKey(item.p,item.unit));showBasket();}));controls.addView(button("+",()->{item.qty++;showBasket();}));controls.addView(button("Hapus",()->{basket.remove(basketKey(item.p,item.unit));showBasket();}));row.addView(controls);screen.addView(row);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}
         noteBox=new EditText(this);noteBox.setHint("Catatan pesanan (opsional)");noteBox.setMinLines(2);noteBox.setGravity(Gravity.TOP);screen.addView(noteBox);gap(screen,8);
         screen.addView(button("＋ TAMBAH BARANG LAGI",this::showCategories));screen.addView(button("KONFIRMASI & SIMPAN PESANAN",()->confirmOrder(noteBox.getText().toString().trim())));screen.addView(button("KEMBALI",this::showHome));
     }
-    private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang masih kosong");return;}new AlertDialog.Builder(this).setTitle("Konfirmasi pesanan").setMessage("Pesanan akan disimpan di perangkat dan siap dibagikan ke WhatsApp. Lanjutkan?").setNegativeButton("Periksa lagi",null).setPositiveButton("Konfirmasi",(d,w)->{try{String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());String counterKey="counter_"+date;int seq=getSharedPreferences("order",MODE_PRIVATE).getInt(counterKey,0)+1;getSharedPreferences("order",MODE_PRIVATE).edit().putInt(counterKey,seq).apply();String no=String.format(Locale.US,"ORD-%s-%03d",date,seq);String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());JSONArray arr=new JSONArray();for(BasketItem it:basket.values()){JSONObject o=new JSONObject();o.put("category",it.p.category);o.put("code",it.p.code);o.put("name",it.p.name);o.put("unit",it.p.unit1);o.put("qty",it.qty);arr.put(o);}long id=db.insert(no,now,note,arr.toString(),basket.size());basket.clear();showSavedOrder(new Order(id,no,now,note,arr.toString()));}catch(Exception e){toast("Gagal menyimpan: "+e.getMessage());}}).show();}
+    private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang masih kosong");return;}new AlertDialog.Builder(this).setTitle("Konfirmasi pesanan").setMessage("Pesanan akan disimpan di perangkat dan siap dibagikan ke WhatsApp. Lanjutkan?").setNegativeButton("Periksa lagi",null).setPositiveButton("Konfirmasi",(d,w)->{try{String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());String counterKey="counter_"+date;int seq=getSharedPreferences("order",MODE_PRIVATE).getInt(counterKey,0)+1;getSharedPreferences("order",MODE_PRIVATE).edit().putInt(counterKey,seq).apply();String no=String.format(Locale.US,"ORD-%s-%03d",date,seq);String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());JSONArray arr=new JSONArray();for(BasketItem it:basket.values()){JSONObject o=new JSONObject();o.put("category",it.p.category);o.put("code",it.p.code);o.put("name",it.p.name);o.put("unit",it.unit);o.put("qty",it.qty);arr.put(o);}long id=db.insert(no,now,note,arr.toString(),basket.size());basket.clear();showSavedOrder(new Order(id,no,now,note,arr.toString()));}catch(Exception e){toast("Gagal menyimpan: "+e.getMessage());}}).show();}
     private String orderText(Order o){StringBuilder b=new StringBuilder();b.append("PESANAN BARANG\nCabang: ").append(branch).append("\nNomor: ").append(o.number).append("\nTanggal: ").append(o.created).append("\n\n");try{JSONArray a=new JSONArray(o.json);for(String cat:CATEGORIES){ArrayList<String> lines=new ArrayList<>();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);if(cat.equals(x.optString("category")))lines.add("- "+x.optString("name")+" ("+x.optString("code")+") — "+x.optInt("qty")+" "+x.optString("unit"));}if(!lines.isEmpty()){b.append(cat.toUpperCase(Locale.ROOT)).append("\n");for(String s:lines)b.append(s).append("\n");b.append("\n");}}}catch(Exception ignored){}if(o.note!=null&&!o.note.trim().isEmpty())b.append("Catatan: ").append(o.note).append("\n");b.append("Jumlah jenis barang: ").append(itemCount(o.json));return b.toString();}
     private int itemCount(String json){try{return new JSONArray(json).length();}catch(Exception e){return 0;}}
     private void showSavedOrder(Order o){base("PESANAN TERSIMPAN");screen.addView(text("Pesanan "+o.number+" berhasil disimpan.",17,green,true));gap(screen,8);TextView preview=text(orderText(o),13,ink,false);preview.setGravity(Gravity.TOP);screen.addView(preview);gap(screen,12);screen.addView(button("BAGIKAN TEKS / WHATSAPP",()->shareText(o)));screen.addView(button("BAGIKAN PDF / WHATSAPP",()->sharePdf(o)));screen.addView(button("KEMBALI KE BERANDA",this::showHome));}
