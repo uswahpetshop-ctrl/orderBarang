@@ -124,7 +124,18 @@ public class MainActivity extends Activity {
     }
     private void showProductList(boolean all){base(all?"KATALOG BARANG":currentCategory.toUpperCase(Locale.ROOT));
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setHint("Cari nama barang atau kode...");searchBox.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);screen.addView(searchBox);
-        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);screen.addView(list);
+        LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView listScroll=new ScrollView(this);
+        listScroll.setFillViewport(false);
+        listScroll.setVerticalScrollBarEnabled(true);
+        listScroll.setLayoutParams(new LinearLayout.LayoutParams(-1,(int)(360*getResources().getDisplayMetrics().density)));
+        listScroll.addView(list);
+        listScroll.setOnTouchListener((v,event)->{
+            if(event.getAction()==MotionEvent.ACTION_DOWN)screen.getParent().requestDisallowInterceptTouchEvent(true);
+            else if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL)screen.getParent().requestDisallowInterceptTouchEvent(false);
+            return false;
+        });
+        screen.addView(listScroll);
         Runnable render=()->{list.removeAllViews();String q=searchBox.getText().toString().toLowerCase(Locale.ROOT).trim();int shown=0;
             for(Product p:products){if(!all&&!p.category.equals(currentCategory))continue;if(!q.isEmpty()&&!p.name.toLowerCase(Locale.ROOT).contains(q)&&!p.code.toLowerCase(Locale.ROOT).contains(q))continue;
                 LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,10,0,10);
