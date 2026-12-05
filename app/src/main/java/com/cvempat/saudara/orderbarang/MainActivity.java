@@ -317,7 +317,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                 Paint meta=new Paint(Paint.ANTI_ALIAS_FLAG);meta.setColor(Color.DKGRAY);meta.setTextSize(32);
                 Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(35,43,51));body.setTextSize(32);
                 Paint quantityPaint=new Paint(Paint.ANTI_ALIAS_FLAG);quantityPaint.setColor(Color.rgb(20,105,75));quantityPaint.setTextSize(32);quantityPaint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-                Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(43);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+                Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(32);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(215,223,220));rule.setStrokeWidth(3);
                 Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
                 Paint footer=new Paint(Paint.ANTI_ALIAS_FLAG);footer.setColor(Color.GRAY);footer.setTextSize(29);
