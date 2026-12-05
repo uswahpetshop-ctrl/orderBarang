@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
                         wrapped.add(remaining.substring(0,count));
                         remaining=remaining.substring(count).trim();
                     }
-                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*53+10;
+                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*43+5;
                     if(itemsOnPage>0 && y+needed>2260)break;
                     if(!cat.equals(lastCategory)){
                         y+=18;
@@ -268,8 +268,8 @@ public class MainActivity extends Activity {
                         y+=78;
                         lastCategory=cat;
                     }
-                    for(String part:wrapped){c.drawText(part,112,y,body);y+=53;}
-                    y+=10;
+                    for(String part:wrapped){c.drawText(part,112,y,body);y+=43;}
+                    y+=5;
                     index++;itemsOnPage++;
                 }
                 c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
