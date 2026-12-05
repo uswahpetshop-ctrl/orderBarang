@@ -187,31 +187,96 @@ public class MainActivity extends Activity {
         screen.addView(button("＋ TAMBAH BARANG LAGI",this::showCategories));screen.addView(button("KONFIRMASI & SIMPAN PESANAN",()->confirmOrder(noteBox.getText().toString().trim())));screen.addView(button("KEMBALI",this::showHome));
     }
     private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang masih kosong");return;}new AlertDialog.Builder(this).setTitle("Konfirmasi pesanan").setMessage("Pesanan akan disimpan di perangkat dan siap dibagikan ke WhatsApp. Lanjutkan?").setNegativeButton("Periksa lagi",null).setPositiveButton("Konfirmasi",(d,w)->{try{String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());String counterKey="counter_"+date;int seq=getSharedPreferences("order",MODE_PRIVATE).getInt(counterKey,0)+1;getSharedPreferences("order",MODE_PRIVATE).edit().putInt(counterKey,seq).apply();String no=String.format(Locale.US,"ORD-%s-%03d",date,seq);String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());JSONArray arr=new JSONArray();for(BasketItem it:basket.values()){JSONObject o=new JSONObject();o.put("category",it.p.category);o.put("code",it.p.code);o.put("name",it.p.name);o.put("unit",it.unit);o.put("qty",it.qty);arr.put(o);}long id=db.insert(no,now,note,arr.toString(),basket.size());basket.clear();showSavedOrder(new Order(id,no,now,note,arr.toString()));}catch(Exception e){toast("Gagal menyimpan: "+e.getMessage());}}).show();}
-    private String orderText(Order o){StringBuilder b=new StringBuilder();try{JSONArray a=new JSONArray(o.json);for(String cat:CATEGORIES){ArrayList<JSONObject> items=new ArrayList<>();for(int i=0;i<a.length();i++){JSONObject x=a.getJSONObject(i);if(cat.equals(x.optString("category")))items.add(x);}Collections.sort(items,(x,y)->x.optString("name").compareToIgnoreCase(y.optString("name")));if(!items.isEmpty()){b.append(cat.toUpperCase(Locale.ROOT)).append("\\n");for(JSONObject x:items)b.append("- ").append(x.optString("name")).append(" (").append(x.optString("code")).append(") — ").append(x.optInt("qty")).append(" ").append(x.optString("unit")).append("\\n");b.append("\\n");}}}catch(Exception ignored){}return b.toString().trim();}
+    private String orderText(Order o){
+        StringBuilder b=new StringBuilder();
+        try{
+            JSONArray a=new JSONArray(o.json);
+            for(String cat:CATEGORIES){
+                ArrayList<JSONObject> items=new ArrayList<>();
+                for(int i=0;i<a.length();i++){
+                    JSONObject x=a.getJSONObject(i);
+                    if(cat.equals(x.optString("category")))items.add(x);
+                }
+                Collections.sort(items,(x,y)->x.optString("name").compareToIgnoreCase(y.optString("name")));
+                if(!items.isEmpty()){
+                    if(b.length()>0)b.append("\n\n");
+                    b.append(cat.toUpperCase(Locale.ROOT)).append("\n");
+                    for(JSONObject x:items){
+                        b.append("• ").append(x.optString("name"))
+                         .append("  |  Kode: ").append(x.optString("code"))
+                         .append("  |  Jumlah: ").append(x.optInt("qty"))
+                         .append(" ").append(x.optString("unit")).append("\n");
+                    }
+                }
+            }
+        }catch(Exception ignored){}
+        return b.toString().trim();
+    }
     private int itemCount(String json){try{return new JSONArray(json).length();}catch(Exception e){return 0;}}
     private void showSavedOrder(Order o){base("PESANAN TERSIMPAN");screen.addView(text("Pesanan berhasil disimpan.",17,green,true));gap(screen,8);screen.addView(text("Hasil pesanan tersedia dalam format PDF.",14,Color.DKGRAY,false));gap(screen,12);screen.addView(button("BUAT & BAGIKAN PDF PESANAN",()->sharePdf(o)));screen.addView(button("KEMBALI KE BERANDA",this::showHome));}
     private void shareText(Order o){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,orderText(o));startActivity(Intent.createChooser(i,"Kirim pesanan"));}
     private void sharePdf(Order o){
+        PdfDocument pdf=null;
         try {
             File dir=new File(getExternalCacheDir(),"orders"); if(!dir.exists())dir.mkdirs();
-            File f=new File(dir,o.number+".pdf"); PdfDocument pdf=new PdfDocument();
-            String[] lines=orderText(o).split("\\n",-1); int lineIndex=0; int pageNumber=1;
-            while(lineIndex<lines.length){
+            File f=new File(dir,o.number+".pdf");
+            pdf=new PdfDocument();
+            String[] lines=orderText(o).split("\n");
+            int pageNumber=1;
+            int index=0;
+            PdfDocument.Page page=null;
+            Canvas canvas=null;
+            Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);
+            body.setColor(Color.rgb(45,55,65)); body.setTextSize(10.5f); body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+            heading.setColor(Color.rgb(27,105,78)); heading.setTextSize(13); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+            title.setColor(Color.rgb(32,42,55)); title.setTextSize(18); title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+            int y=0;
+            while(index<lines.length){
                 PdfDocument.PageInfo pi=new PdfDocument.PageInfo.Builder(595,842,pageNumber).create();
-                PdfDocument.Page page=pdf.startPage(pi); Canvas c=page.getCanvas(); Paint p=new Paint(3);
-                p.setColor(Color.BLACK); p.setTextSize(16); p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-                c.drawText("PESANAN BARANG",40,48,p); p.setTextSize(11); p.setTypeface(Typeface.DEFAULT);
-                int y=78; int linesOnPage=0;
-                while(lineIndex<lines.length && y<=800){
-                    String line=lines[lineIndex++]; c.drawText(line.length()>88?line.substring(0,88):line,40,y,p); y+=17; linesOnPage++;
+                page=pdf.startPage(pi); canvas=page.getCanvas();
+                canvas.drawText("RINCIAN PESANAN BARANG",42,48,title);
+                Paint small=new Paint(Paint.ANTI_ALIAS_FLAG);small.setColor(Color.GRAY);small.setTextSize(9);
+                canvas.drawText("Daftar barang dikelompokkan berdasarkan kategori",42,66,small);
+                Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(220,226,230));rule.setStrokeWidth(1);
+                canvas.drawLine(42,80,553,80,rule);
+                y=108;
+                while(index<lines.length && y<790){
+                    String line=lines[index++];
+                    if(line.trim().isEmpty()){y+=7;continue;}
+                    boolean isCategory=!line.startsWith("• ");
+                    if(isCategory){
+                        y+=5;
+                        Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
+                        canvas.drawRoundRect(42,y-15,553,y+5,4,4,band);
+                        canvas.drawText(line,52,y,heading);
+                        y+=20;
+                    }else{
+                        String remaining=line;
+                        while(!remaining.isEmpty()){
+                            int count=body.breakText(remaining,true,495,null);
+                            if(count<=0)count=Math.min(remaining.length(),1);
+                            String part=remaining.substring(0,count);
+                            canvas.drawText(part,52,y,body);
+                            remaining=remaining.substring(count).trim();
+                            y+=16;
+                            if(y>=790 && !remaining.isEmpty()){
+                                // Sisa baris akan dilanjutkan pada halaman berikutnya.
+                                lines[index-1]="• "+remaining;
+                                break;
+                            }
+                        }
+                    }
                 }
-                pdf.finishPage(page); pageNumber++;
+                pdf.finishPage(page);page=null;pageNumber++;
             }
-            try(FileOutputStream fos=new FileOutputStream(f)){pdf.writeTo(fos);} pdf.close();
+            try(FileOutputStream fos=new FileOutputStream(f)){pdf.writeTo(fos);}
+            pdf.close();pdf=null;
             Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",f);
-            Intent i=new Intent(Intent.ACTION_SEND); i.setType("application/pdf"); i.putExtra(Intent.EXTRA_STREAM,uri);
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); startActivity(Intent.createChooser(i,"Kirim PDF pesanan"));
-        } catch(Exception e){toast("Gagal membuat PDF: "+e.getMessage());}
+            Intent i=new Intent(Intent.ACTION_SEND);i.setType("application/pdf");i.putExtra(Intent.EXTRA_STREAM,uri);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"Kirim PDF pesanan"));
+        } catch(Exception e){if(pdf!=null)pdf.close();toast("Gagal membuat PDF: "+e.getMessage());}
     }
 
     private void showHistory(){base("RIWAYAT PESANAN");List<Order> orders=db.all();if(orders.isEmpty())screen.addView(text("Belum ada riwayat pesanan.",14,Color.GRAY,false));for(Order o:orders){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(0,10,0,10);card.addView(text(o.number,15,ink,true));card.addView(text(o.created+" · "+itemCount(o.json)+" jenis barang",12,Color.GRAY,false));LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.addView(button("LIHAT / BAGIKAN",()->showSavedOrder(o)),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("HAPUS",()->confirmDeleteOrder(o)),new LinearLayout.LayoutParams(0,-2,1));card.addView(actions);screen.addView(card);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}if(!orders.isEmpty()){gap(screen,8);screen.addView(button("HAPUS SEMUA RIWAYAT",this::confirmDeleteAll));}screen.addView(button("KEMBALI",this::showHome));}
