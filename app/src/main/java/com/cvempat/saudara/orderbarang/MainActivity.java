@@ -32,8 +32,8 @@ public class MainActivity extends Activity {
     private final int green = Color.rgb(27, 132, 91);
 
     static class Product {
-        String category, code, name, type, unit1, unit2, ratio2, unit3;
-        Product(String[] a) { category=a[0]; code=a[1]; name=a[2]; type=a[3]; unit1=a[4]; unit2=a[5]; ratio2=a[6]; unit3=a[7]; }
+        String category, code, name, type, unit1, unit2, ratio2, unit3, searchName, searchCode;
+        Product(String[] a) { category=a[0]; code=a[1]; name=a[2]; type=a[3]; unit1=a[4]; unit2=a[5]; ratio2=a[6]; unit3=a[7]; searchName=name.toLowerCase(Locale.ROOT); searchCode=code.toLowerCase(Locale.ROOT); }
         String unitLabel() { return unit1 == null ? "" : unit1; }
     }
     static class BasketItem {
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
             Button b=button(cat+"   ·   "+count+" barang",()->{currentCategory=cat;showProductList(false);});screen.addView(b);}
         cartButton=button(basketLabel(),this::showBasket);screen.addView(cartButton);screen.addView(button("KEMBALI",this::showHome));
     }
-    private void showProductList(boolean all){base(all?"KATALOG BARANG":currentCategory.toUpperCase(Locale.ROOT));
+    private void showProductList(boolean all){base(all?"CARI BARANG SEMUA KATEGORI":currentCategory.toUpperCase(Locale.ROOT));
         searchBox=new EditText(this);searchBox.setSingleLine(true);searchBox.setHint("Cari nama barang atau kode...");searchBox.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);screen.addView(searchBox);
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         ScrollView listScroll=new ScrollView(this);
@@ -136,13 +136,21 @@ public class MainActivity extends Activity {
             return false;
         });
         screen.addView(listScroll);
+        Handler searchHandler=new Handler();
         Runnable render=()->{list.removeAllViews();String q=searchBox.getText().toString().toLowerCase(Locale.ROOT).trim();int shown=0;
-            for(Product p:products){if(!all&&!p.category.equals(currentCategory))continue;if(!q.isEmpty()&&!p.name.toLowerCase(Locale.ROOT).contains(q)&&!p.code.toLowerCase(Locale.ROOT).contains(q))continue;
+            if(all&&q.length()<2){list.addView(text("Ketik minimal 2 huruf atau angka untuk mencari di semua kategori.",14,Color.GRAY,false));return;}
+            for(Product p:products){if(!all&&!p.category.equals(currentCategory))continue;if(!q.isEmpty()&&!p.searchName.contains(q)&&!p.searchCode.contains(q))continue;
                 LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,10,0,10);
                 LinearLayout desc=new LinearLayout(this);desc.setOrientation(LinearLayout.VERTICAL);desc.addView(text(p.name,14,ink,true));if(all)desc.addView(text(p.category,11,green,true));desc.addView(text(p.code+"  •  "+p.type+"  •  "+p.unit1+(p.unit2.isEmpty()?"":" / "+p.unit2)+(p.ratio2.isEmpty()?"":"  •  Rasio: "+p.ratio2)+(p.unit3.isEmpty()?"":" / "+p.unit3),11,Color.GRAY,false));
                 row.addView(desc,new LinearLayout.LayoutParams(0,-2,1));Button add=button("TAMBAH",()->addProduct(p));row.addView(add);list.addView(row);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);list.addView(line,lp(-1,1));shown++;}
             if(shown==0)list.addView(text("Tidak ada barang yang cocok.",14,Color.GRAY,false));};
-        searchBox.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){render.run();}public void afterTextChanged(android.text.Editable e){}});render.run();
+        final Runnable[] pendingSearch={null};
+        searchBox.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){
+            if(pendingSearch[0]!=null)searchHandler.removeCallbacks(pendingSearch[0]);
+            pendingSearch[0]=render;
+            if(all)searchHandler.postDelayed(render,220);else render.run();
+        }public void afterTextChanged(android.text.Editable e){}});
+        render.run();
         gap(screen,10);cartButton=button(basketLabel(),this::showBasket);screen.addView(cartButton);screen.addView(button("KEMBALI KE KATEGORI",showBackCategories()));
     }
     private Runnable showBackCategories(){return this::showCategories;}
