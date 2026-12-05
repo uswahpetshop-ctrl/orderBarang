@@ -215,73 +215,76 @@ public class MainActivity extends Activity {
     private int itemCount(String json){try{return new JSONArray(json).length();}catch(Exception e){return 0;}}
     private void showSavedOrder(Order o){base("PESANAN TERSIMPAN");screen.addView(text("Pesanan berhasil disimpan.",17,green,true));gap(screen,8);screen.addView(text("Kirim sebagai gambar agar bisa langsung dibuka di WhatsApp.",14,Color.DKGRAY,false));gap(screen,12);screen.addView(button("BAGIKAN PESANAN VIA WHATSAPP",()->shareImages(o)));screen.addView(button("PILIH FORMAT PDF (CADANGAN)",()->sharePdf(o)));screen.addView(button("KEMBALI KE BERANDA",this::showHome));}
     private void shareImages(Order o){
-        ArrayList<Bitmap> bitmaps=new ArrayList<>();
         ArrayList<Uri> uris=new ArrayList<>();
         try{
             File dir=new File(getExternalCacheDir(),"orders");if(!dir.exists())dir.mkdirs();
             JSONArray data=new JSONArray(o.json);
-            ArrayList<String> lines=new ArrayList<>();
+            ArrayList<JSONObject> items=new ArrayList<>();
+            ArrayList<String> categories=new ArrayList<>();
             for(String cat:CATEGORIES){
-                ArrayList<JSONObject> items=new ArrayList<>();
-                for(int i=0;i<data.length();i++){JSONObject x=data.getJSONObject(i);if(cat.equals(x.optString("category")))items.add(x);}
-                Collections.sort(items,(x,y)->x.optString("name").compareToIgnoreCase(y.optString("name")));
-                if(!items.isEmpty()){
-                    lines.add("## "+cat.toUpperCase(Locale.ROOT));
-                    for(JSONObject x:items)lines.add("• "+x.optString("name")+" | Kode: "+x.optString("code")+" | Jumlah: "+x.optInt("qty")+" "+x.optString("unit"));
+                ArrayList<JSONObject> group=new ArrayList<>();
+                for(int i=0;i<data.length();i++){
+                    JSONObject x=data.getJSONObject(i);
+                    if(cat.equals(x.optString("category")))group.add(x);
                 }
+                Collections.sort(group,(x,y)->x.optString("name").compareToIgnoreCase(y.optString("name")));
+                for(JSONObject x:group){items.add(x);categories.add(cat);}
             }
             int index=0,pageNo=1;
-            while(index<lines.size()){
-                Bitmap bitmap=Bitmap.createBitmap(1080,1600,Bitmap.Config.ARGB_8888);
+            while(index<items.size()){
+                Bitmap bitmap=Bitmap.createBitmap(1600,2400,Bitmap.Config.ARGB_8888);
                 Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);
-                Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);title.setColor(ink);title.setTextSize(42);title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-                Paint meta=new Paint(Paint.ANTI_ALIAS_FLAG);meta.setColor(Color.DKGRAY);meta.setTextSize(25);
-                Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(45,55,65));body.setTextSize(27);
-                Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(31);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-                Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(220,226,230));rule.setStrokeWidth(2);
-                c.drawText("PESANAN BARANG",60,75,title);
-                c.drawText("Cabang: "+branch,60,120,meta);
-                c.drawText("No: "+o.number+"   |   "+o.created,60,158,meta);
-                c.drawLine(60,190,1020,190,rule);
-                int y=245;
-                while(index<lines.size() && y<1480){
-                    String line=lines.get(index++);
-                    if(line.startsWith("## ")){
-                        if(y>260)y+=18;
-                        Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
-                        c.drawRoundRect(60,y-35,1020,y+12,12,12,band);
-                        c.drawText(line.substring(3),80,y,heading);
-                        y+=62;
-                    }else{
-                        String remaining=line;
-                        while(!remaining.isEmpty()){
-                            int count=body.breakText(remaining,true,920,null);
-                            if(count<=0)count=1;
-                            String part=remaining.substring(0,count);
-                            c.drawText(part,80,y,body);
-                            remaining=remaining.substring(count).trim();
-                            y+=43;
-                            if(y>=1480 && !remaining.isEmpty()){
-                                lines.add(index,"• "+remaining);
-                                break;
-                            }
-                        }
+                Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);title.setColor(ink);title.setTextSize(54);title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+                Paint meta=new Paint(Paint.ANTI_ALIAS_FLAG);meta.setColor(Color.DKGRAY);meta.setTextSize(32);
+                Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(35,43,51));body.setTextSize(38);
+                Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(43);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+                Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(215,223,220));rule.setStrokeWidth(3);
+                Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
+                Paint footer=new Paint(Paint.ANTI_ALIAS_FLAG);footer.setColor(Color.GRAY);footer.setTextSize(29);
+                c.drawText("PESANAN BARANG",90,105,title);
+                c.drawText("Cabang: "+branch,90,165,meta);
+                c.drawText("No: "+o.number+"   |   "+o.created,90,215,meta);
+                c.drawLine(90,260,1510,260,rule);
+                int y=335,itemsOnPage=0;
+                String lastCategory="";
+                while(index<items.size() && itemsOnPage<40){
+                    JSONObject item=items.get(index);
+                    String cat=categories.get(index);
+                    String line="• "+item.optString("name")+"  |  Kode: "+item.optString("code")+"  |  Jumlah: "+item.optInt("qty")+" "+item.optString("unit");
+                    ArrayList<String> wrapped=new ArrayList<>();
+                    String remaining=line;
+                    while(!remaining.isEmpty()){
+                        int count=body.breakText(remaining,true,1400,null);
+                        if(count<=0)count=1;
+                        wrapped.add(remaining.substring(0,count));
+                        remaining=remaining.substring(count).trim();
                     }
+                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*53+10;
+                    if(itemsOnPage>0 && y+needed>2260)break;
+                    if(!cat.equals(lastCategory)){
+                        y+=18;
+                        c.drawRoundRect(90,y-42,1510,y+18,14,14,band);
+                        c.drawText(cat.toUpperCase(Locale.ROOT),115,y,heading);
+                        y+=78;
+                        lastCategory=cat;
+                    }
+                    for(String part:wrapped){c.drawText(part,112,y,body);y+=53;}
+                    y+=10;
+                    index++;itemsOnPage++;
                 }
-                Paint footer=new Paint(Paint.ANTI_ALIAS_FLAG);footer.setColor(Color.GRAY);footer.setTextSize(22);
-                c.drawText("Halaman "+pageNo,900,1545,footer);
+                c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
                 File imageFile=new File(dir,o.number+"-halaman-"+pageNo+".jpg");
-                try(FileOutputStream out=new FileOutputStream(imageFile)){bitmap.compress(Bitmap.CompressFormat.JPEG,92,out);}
-                bitmaps.add(bitmap);
+                try(FileOutputStream out=new FileOutputStream(imageFile)){bitmap.compress(Bitmap.CompressFormat.JPEG,96,out);}
+                bitmap.recycle();
                 uris.add(FileProvider.getUriForFile(this,getPackageName()+".fileprovider",imageFile));
                 pageNo++;
             }
-            Intent send=new Intent(Intent.ACTION_SEND_MULTIPLE);send.setType("image/jpeg");
+            Intent send=new Intent(Intent.ACTION_SEND_MULTIPLE);
+            send.setType("*/*");
             send.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(send,"Bagikan gambar pesanan"));
+            startActivity(Intent.createChooser(send,"Bagikan gambar pesanan sebagai dokumen"));
         }catch(Exception e){toast("Gagal membuat gambar pesanan: "+e.getMessage());}
-        finally{for(Bitmap b:bitmaps)if(!b.isRecycled())b.recycle();}
     }
     private void shareText(Order o){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,orderText(o));startActivity(Intent.createChooser(i,"Kirim pesanan"));}
     private void sharePdf(Order o){
