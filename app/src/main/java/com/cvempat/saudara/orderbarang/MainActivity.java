@@ -305,6 +305,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                 Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);title.setColor(ink);title.setTextSize(54);title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint meta=new Paint(Paint.ANTI_ALIAS_FLAG);meta.setColor(Color.DKGRAY);meta.setTextSize(32);
                 Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(35,43,51));body.setTextSize(38);
+                Paint quantityPaint=new Paint(Paint.ANTI_ALIAS_FLAG);quantityPaint.setColor(Color.rgb(20,105,75));quantityPaint.setTextSize(48);quantityPaint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(43);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(215,223,220));rule.setStrokeWidth(3);
                 Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
@@ -318,16 +319,17 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                 while(index<items.size() && itemsOnPage<40){
                     JSONObject item=items.get(index);
                     String cat=categories.get(index);
-                    String line="• "+item.optString("name")+"  |  Kode: "+item.optString("code")+"  |  Jumlah: "+item.optInt("qty")+" "+item.optString("unit");
+                    String name="• "+item.optString("name");
+                    String quantity=item.optInt("qty")+" "+item.optString("unit");
                     ArrayList<String> wrapped=new ArrayList<>();
-                    String remaining=line;
+                    String remaining=name;
                     while(!remaining.isEmpty()){
-                        int count=body.breakText(remaining,true,1400,null);
+                        int count=body.breakText(remaining,true,1010,null);
                         if(count<=0)count=1;
                         wrapped.add(remaining.substring(0,count));
                         remaining=remaining.substring(count).trim();
                     }
-                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*43+5;
+                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*52+8;
                     if(itemsOnPage>0 && y+needed>2260)break;
                     if(!cat.equals(lastCategory)){
                         y+=18;
@@ -336,8 +338,15 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         y+=78;
                         lastCategory=cat;
                     }
-                    for(String part:wrapped){c.drawText(part,112,y,body);y+=43;}
-                    y+=5;
+                    for(int lineIndex=0;lineIndex<wrapped.size();lineIndex++){
+                        c.drawText(wrapped.get(lineIndex),112,y,body);
+                        if(lineIndex==0){
+                            float quantityWidth=quantityPaint.measureText(quantity);
+                            c.drawText(quantity,1490-quantityWidth,y,quantityPaint);
+                        }
+                        y+=52;
+                    }
+                    y+=8;
                     index++;itemsOnPage++;
                 }
                 c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
