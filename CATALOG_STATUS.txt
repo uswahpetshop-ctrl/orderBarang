@@ -1,12 +1,17 @@
-KATALOG PROTOTIPE - 771 ITEM
+KATALOG PROTOTIPE - 940 ITEM
 Pasir: 69
 Karungan: 138
 Kaleng: 128
 Freshpack: 169
 Pouch: 166
 Creamy: 101
+Burung: 50
+Ikan: 43
+Obat/Vitamin: 57
+Shampoo: 13
+Susu: 6
 
 BELUM DIMASUKKAN:
-Aksesoris, Shampoo, Susu, Obat/Vitamin, Burung, Ikan
+Aksesoris (208 item, menunggu daftar sumber).
 
-Catatan: enam file Excel yang tersedia memiliki kolom satuan dan satuan #2; beberapa juga memiliki satuan #3. Kolom rasio belum ada di keenam sumber Excel ini. Tidak ada harga.
+Catatan: Data kategori Burung, Ikan, Obat/Vitamin, Shampoo, dan Susu ditambahkan dari daftar yang disalin pengguna. Kategori Vitamin/Obat dinormalisasi menjadi Obat/Vitamin agar sesuai dengan kategori aplikasi. Tidak ada harga.
