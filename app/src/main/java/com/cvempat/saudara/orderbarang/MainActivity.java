@@ -340,7 +340,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         wrapped.add(remaining.substring(0,count));
                         remaining=remaining.substring(count).trim();
                     }
-                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*39+3;
+                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*39+10;
                     if(itemsOnPage>0 && y+needed>2260)break;
                     if(!cat.equals(lastCategory)){
                         y+=18;
@@ -348,6 +348,13 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         c.drawText(cat.toUpperCase(Locale.ROOT),115,y,heading);
                         y+=78;
                         lastCategory=cat;
+                    }
+                    float rowTop=y-29;
+                    float rowBottom=y+10+(wrapped.size()-1)*39;
+                    if(itemsOnPage%2==1){
+                        Paint alternateRow=new Paint(Paint.ANTI_ALIAS_FLAG);
+                        alternateRow.setColor(Color.rgb(242,246,248));
+                        c.drawRoundRect(96,rowTop,1504,rowBottom,8,8,alternateRow);
                     }
                     for(int lineIndex=0;lineIndex<wrapped.size();lineIndex++){
                         c.drawText(wrapped.get(lineIndex),112,y,body);
@@ -357,7 +364,8 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         }
                         y+=39;
                     }
-                    y+=3;
+                    y+=10;
+                    c.drawLine(105,y-3,1495,y-3,rule);
                     index++;itemsOnPage++;
                 }
                 c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
