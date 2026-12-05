@@ -367,7 +367,6 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         y+=39;
                     }
                     y+=10;
-                    c.drawLine(105,y-3,1495,y-3,rule);
                     index++;itemsOnPage++;
                 }
                 c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
