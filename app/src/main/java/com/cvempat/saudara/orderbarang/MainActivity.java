@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private String activeDraftNote = "";
     private final int ink = Color.rgb(32, 42, 55);
     private final int green = Color.rgb(27, 132, 91);
+    private long lastBackPressedAt = 0L;
 
     static class Product {
         String category, code, name, type, unit1, unit2, ratio2, unit3, searchName, searchCode;
@@ -50,6 +51,16 @@ public class MainActivity extends Activity {
     static class Draft {
         long id; String created, updated, note, json;
         Draft(long i,String c,String u,String no,String j){id=i;created=c;updated=u;note=no;json=j;}
+    }
+
+    @Override public void onBackPressed() {
+        long now = System.currentTimeMillis();
+        if (now - lastBackPressedAt < 2000L) {
+            super.onBackPressed();
+            return;
+        }
+        lastBackPressedAt = now;
+        toast("Tekan tombol kembali sekali lagi untuk keluar");
     }
 
     @Override public void onCreate(Bundle b) {
