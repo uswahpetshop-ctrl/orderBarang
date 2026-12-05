@@ -315,8 +315,8 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                 Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);
                 Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);title.setColor(ink);title.setTextSize(54);title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint meta=new Paint(Paint.ANTI_ALIAS_FLAG);meta.setColor(Color.DKGRAY);meta.setTextSize(32);
-                Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(35,43,51));body.setTextSize(38);
-                Paint quantityPaint=new Paint(Paint.ANTI_ALIAS_FLAG);quantityPaint.setColor(Color.rgb(20,105,75));quantityPaint.setTextSize(48);quantityPaint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+                Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);body.setColor(Color.rgb(35,43,51));body.setTextSize(32);
+                Paint quantityPaint=new Paint(Paint.ANTI_ALIAS_FLAG);quantityPaint.setColor(Color.rgb(20,105,75));quantityPaint.setTextSize(32);quantityPaint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);heading.setColor(green);heading.setTextSize(43);heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
                 Paint rule=new Paint(Paint.ANTI_ALIAS_FLAG);rule.setColor(Color.rgb(215,223,220));rule.setStrokeWidth(3);
                 Paint band=new Paint(Paint.ANTI_ALIAS_FLAG);band.setColor(Color.rgb(238,244,241));
@@ -340,7 +340,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         wrapped.add(remaining.substring(0,count));
                         remaining=remaining.substring(count).trim();
                     }
-                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*52+8;
+                    int needed=(cat.equals(lastCategory)?0:96)+wrapped.size()*39+3;
                     if(itemsOnPage>0 && y+needed>2260)break;
                     if(!cat.equals(lastCategory)){
                         y+=18;
@@ -355,9 +355,9 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                             float quantityWidth=quantityPaint.measureText(quantity);
                             c.drawText(quantity,1490-quantityWidth,y,quantityPaint);
                         }
-                        y+=52;
+                        y+=39;
                     }
-                    y+=8;
+                    y+=3;
                     index++;itemsOnPage++;
                 }
                 c.drawText("Halaman "+pageNo+"  •  "+itemsOnPage+" barang",1190,2345,footer);
