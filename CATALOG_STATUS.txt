@@ -1,0 +1,12 @@
+KATALOG PROTOTIPE - 771 ITEM
+Pasir: 69
+Karungan: 138
+Kaleng: 128
+Freshpack: 169
+Pouch: 166
+Creamy: 101
+
+BELUM DIMASUKKAN:
+Aksesoris, Shampoo, Susu, Obat/Vitamin, Burung, Ikan
+
+Catatan: enam file Excel yang tersedia memiliki kolom satuan dan satuan #2; beberapa juga memiliki satuan #3. Kolom rasio belum ada di keenam sumber Excel ini. Tidak ada harga.
