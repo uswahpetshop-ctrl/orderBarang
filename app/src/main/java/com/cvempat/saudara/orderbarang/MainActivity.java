@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private Button cartButton;
     private DB db;
     private long activeDraftId = -1;
+    private String activeDraftNote = "";
     private final int ink = Color.rgb(32, 42, 55);
     private final int green = Color.rgb(27, 132, 91);
 
@@ -104,7 +105,8 @@ public class MainActivity extends Activity {
         TextView stat=text("Katalog tersedia saat ini: "+products.size()+" barang",13,Color.GRAY,false);screen.addView(stat);
         TextView missing=text("Catatan: data katalog 6 kategori lainnya masih menunggu pelengkapan.",12,Color.GRAY,false);screen.addView(missing);
     }
-    private void startNewOrder(){basket.clear();activeDraftId=-1;showCategories();}
+    private void startNewOrder(){basket.clear();activeDraftId=-1;activeDraftNote="";showCategories();}
+    private void openCategoriesFromBasket(){if(noteBox!=null)activeDraftNote=noteBox.getText().toString().trim();showCategories();}
     private void askBranch(boolean first){
         EditText input=new EditText(this); input.setSingleLine(true); input.setHint("Contoh: Cabang Surabaya"); input.setText(branch);
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(first?"Nama Cabang":"Ubah Nama Cabang")
@@ -240,20 +242,20 @@ public class MainActivity extends Activity {
         noteBox.setHint("Catatan pesanan (opsional)");
         noteBox.setSingleLine(true);
         noteBox.setTextSize(14);
-        if(activeDraftId!=-1){Draft editing=db.getDraft(activeDraftId);if(editing!=null)noteBox.setText(editing.note);}
+        noteBox.setText(activeDraftNote);
         screen.addView(noteBox,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout actions=new LinearLayout(this);
         actions.setOrientation(LinearLayout.VERTICAL);
         actions.setPadding(12,2,12,8);
         actions.setBackgroundColor(Color.rgb(247,249,251));
-        actions.addView(button("＋ TAMBAH BARANG LAGI",this::showCategories));
+        actions.addView(button("＋ TAMBAH BARANG LAGI",this::openCategoriesFromBasket));
         actions.addView(button(activeDraftId==-1?"SIMPAN SEBAGAI DRAFT":"SIMPAN PERUBAHAN DRAFT",()->saveCurrentDraft(noteBox.getText().toString().trim())));
         actions.addView(button("KONFIRMASI & SIMPAN PESANAN",()->confirmOrder(noteBox.getText().toString().trim())));
         actions.addView(button("KEMBALI",this::showHome));
         root.addView(actions,new LinearLayout.LayoutParams(-1,-2));
     }
     
-private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang masih kosong");return;}new AlertDialog.Builder(this).setTitle("Konfirmasi pesanan").setMessage("Pesanan akan disimpan di perangkat dan siap dibagikan ke WhatsApp. Lanjutkan?").setNegativeButton("Periksa lagi",null).setPositiveButton("Konfirmasi",(d,w)->{try{String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());String counterKey="counter_"+date;int seq=getSharedPreferences("order",MODE_PRIVATE).getInt(counterKey,0)+1;getSharedPreferences("order",MODE_PRIVATE).edit().putInt(counterKey,seq).apply();String no=String.format(Locale.US,"ORD-%s-%03d",date,seq);String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());JSONArray arr=new JSONArray();for(BasketItem it:basket.values()){JSONObject o=new JSONObject();o.put("category",it.p.category);o.put("code",it.p.code);o.put("name",it.p.name);o.put("unit",it.unit);o.put("qty",it.qty);arr.put(o);}long id=db.insert(no,now,note,arr.toString(),basket.size());if(activeDraftId!=-1)db.deleteDraft(activeDraftId);activeDraftId=-1;basket.clear();showSavedOrder(new Order(id,no,now,note,arr.toString()));}catch(Exception e){toast("Gagal menyimpan: "+e.getMessage());}}).show();}
+private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang masih kosong");return;}new AlertDialog.Builder(this).setTitle("Konfirmasi pesanan").setMessage("Pesanan akan disimpan di perangkat dan siap dibagikan ke WhatsApp. Lanjutkan?").setNegativeButton("Periksa lagi",null).setPositiveButton("Konfirmasi",(d,w)->{try{String date=new SimpleDateFormat("yyyyMMdd",Locale.US).format(new Date());String counterKey="counter_"+date;int seq=getSharedPreferences("order",MODE_PRIVATE).getInt(counterKey,0)+1;getSharedPreferences("order",MODE_PRIVATE).edit().putInt(counterKey,seq).apply();String no=String.format(Locale.US,"ORD-%s-%03d",date,seq);String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());JSONArray arr=new JSONArray();for(BasketItem it:basket.values()){JSONObject o=new JSONObject();o.put("category",it.p.category);o.put("code",it.p.code);o.put("name",it.p.name);o.put("unit",it.unit);o.put("qty",it.qty);arr.put(o);}long id=db.insert(no,now,note,arr.toString(),basket.size());if(activeDraftId!=-1)db.deleteDraft(activeDraftId);activeDraftId=-1;activeDraftNote="";basket.clear();showSavedOrder(new Order(id,no,now,note,arr.toString()));}catch(Exception e){toast("Gagal menyimpan: "+e.getMessage());}}).show();}
     private String orderText(Order o){
         StringBuilder b=new StringBuilder();
         try{
@@ -439,6 +441,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
         if(basket.isEmpty()){toast("Keranjang masih kosong");return;}
         String now=new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());
         String json=basketJson();
+        activeDraftNote=note;
         if(activeDraftId==-1)activeDraftId=db.insertDraft(now,note,json,basket.size());
         else db.updateDraft(activeDraftId,now,note,json,basket.size());
         toast("Draft berhasil disimpan");
@@ -454,7 +457,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                 String unit=x.optString("unit",p.unit1);int qty=x.optInt("qty",0);
                 if(qty>0)basket.put(basketKey(p,unit),new BasketItem(p,qty,unit));
             }
-            activeDraftId=d.id;
+            activeDraftId=d.id;activeDraftNote=d.note;
             return !basket.isEmpty();
         }catch(Exception e){toast("Draft tidak dapat dibuka: "+e.getMessage());return false;}
     }
@@ -479,7 +482,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
     }
     private int draftQuantity(String json){int total=0;try{JSONArray a=new JSONArray(json);for(int i=0;i<a.length();i++)total+=a.getJSONObject(i).optInt("qty");}catch(Exception ignored){}return total;}
     private void confirmDeleteDraft(Draft d){
-        new AlertDialog.Builder(this).setTitle("Hapus draft?").setMessage("Draft #"+d.id+" akan dihapus permanen.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{db.deleteDraft(d.id);if(activeDraftId==d.id){activeDraftId=-1;basket.clear();}toast("Draft dihapus");showDrafts();}).show();
+        new AlertDialog.Builder(this).setTitle("Hapus draft?").setMessage("Draft #"+d.id+" akan dihapus permanen.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{db.deleteDraft(d.id);if(activeDraftId==d.id){activeDraftId=-1;activeDraftNote="";basket.clear();}toast("Draft dihapus");showDrafts();}).show();
     }
     private void showHistory(){List<Order> orders=db.all();if(orders.isEmpty())screen.addView(text("Belum ada riwayat pesanan.",14,Color.GRAY,false));for(Order o:orders){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(0,10,0,10);card.addView(text(o.number,15,ink,true));card.addView(text(o.created+" · "+itemCount(o.json)+" jenis barang",12,Color.GRAY,false));LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.addView(button("LIHAT / BAGIKAN",()->showSavedOrder(o)),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("HAPUS",()->confirmDeleteOrder(o)),new LinearLayout.LayoutParams(0,-2,1));card.addView(actions);screen.addView(card);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}if(!orders.isEmpty()){gap(screen,8);screen.addView(button("HAPUS SEMUA RIWAYAT",this::confirmDeleteAll));}screen.addView(button("KEMBALI",this::showHome));}
     private void confirmDeleteOrder(Order o){new AlertDialog.Builder(this).setTitle("Hapus pesanan?").setMessage("Riwayat "+o.number+" akan dihapus dari perangkat ini. Tindakan ini tidak dapat dibatalkan.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{db.delete(o.id);toast("Riwayat "+o.number+" dihapus");showHistory();}).show();}
