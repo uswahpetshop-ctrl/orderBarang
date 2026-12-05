@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private final int ink = Color.rgb(32, 42, 55);
     private final int green = Color.rgb(27, 132, 91);
     private long lastBackPressedAt = 0L;
+    private boolean homeScreenVisible = false;
 
     static class Product {
         String category, code, name, type, unit1, unit2, ratio2, unit3, searchName, searchCode;
@@ -54,6 +55,11 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (!homeScreenVisible) {
+            lastBackPressedAt = 0L;
+            showHome();
+            return;
+        }
         long now = System.currentTimeMillis();
         if (now - lastBackPressedAt < 2000L) {
             super.onBackPressed();
@@ -88,6 +94,7 @@ public class MainActivity extends Activity {
     }
 
     private void base(String title) {
+        homeScreenVisible = false;
         root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(247,249,251));
         LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(18,15,18,15); header.setBackgroundColor(ink);
         TextView t=text(title,20,Color.WHITE,true); header.addView(t,new LinearLayout.LayoutParams(0,-2,1));
@@ -103,7 +110,7 @@ public class MainActivity extends Activity {
     private Button button(String label,Runnable r){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setOnClickListener(v->r.run());return b;}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
 
-    private void showHome(){base("ORDER BARANG PET SHOP");
+    private void showHome(){base("ORDER BARANG PET SHOP");homeScreenVisible=true;lastBackPressedAt=0L;
         TextView welcome=text("Cabang: "+branch,18,ink,true);screen.addView(welcome);gap(screen,8);
         TextView info=text("Pemesanan stok barang • Tanpa harga • Bisa digunakan offline",13,Color.DKGRAY,false);screen.addView(info);gap(screen,18);
         screen.addView(button("＋  BUAT PESANAN BARU · PILIH KATEGORI",this::startNewOrder));
@@ -200,6 +207,7 @@ public class MainActivity extends Activity {
     }
 
     private void showBasket(){
+        homeScreenVisible = false;
         root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(247,249,251));
@@ -512,7 +520,7 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
     private void confirmDeleteDraft(Draft d){
         new AlertDialog.Builder(this).setTitle("Hapus draft?").setMessage("Draft #"+d.id+" akan dihapus permanen.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{db.deleteDraft(d.id);if(activeDraftId==d.id){activeDraftId=-1;activeDraftNote="";basket.clear();}toast("Draft dihapus");showDrafts();}).show();
     }
-    private void showHistory(){List<Order> orders=db.all();if(orders.isEmpty())screen.addView(text("Belum ada riwayat pesanan.",14,Color.GRAY,false));for(Order o:orders){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(0,10,0,10);card.addView(text(o.number,15,ink,true));card.addView(text(o.created+" · "+itemCount(o.json)+" jenis barang",12,Color.GRAY,false));LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.addView(button("LIHAT / BAGIKAN",()->showSavedOrder(o)),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("HAPUS",()->confirmDeleteOrder(o)),new LinearLayout.LayoutParams(0,-2,1));card.addView(actions);screen.addView(card);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}if(!orders.isEmpty()){gap(screen,8);screen.addView(button("HAPUS SEMUA RIWAYAT",this::confirmDeleteAll));}screen.addView(button("KEMBALI",this::showHome));}
+    private void showHistory(){base("RIWAYAT PESANAN");List<Order> orders=db.all();if(orders.isEmpty())screen.addView(text("Belum ada riwayat pesanan.",14,Color.GRAY,false));for(Order o:orders){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(0,10,0,10);card.addView(text(o.number,15,ink,true));card.addView(text(o.created+" · "+itemCount(o.json)+" jenis barang",12,Color.GRAY,false));LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);actions.addView(button("LIHAT / BAGIKAN",()->showSavedOrder(o)),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("HAPUS",()->confirmDeleteOrder(o)),new LinearLayout.LayoutParams(0,-2,1));card.addView(actions);screen.addView(card);View line=new View(this);line.setBackgroundColor(0xFFE1E5E9);screen.addView(line,lp(-1,1));}if(!orders.isEmpty()){gap(screen,8);screen.addView(button("HAPUS SEMUA RIWAYAT",this::confirmDeleteAll));}screen.addView(button("KEMBALI",this::showHome));}
     private void confirmDeleteOrder(Order o){new AlertDialog.Builder(this).setTitle("Hapus pesanan?").setMessage("Riwayat "+o.number+" akan dihapus dari perangkat ini. Tindakan ini tidak dapat dibatalkan.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{db.delete(o.id);toast("Riwayat "+o.number+" dihapus");showHistory();}).show();}
     private void confirmDeleteAll(){new AlertDialog.Builder(this).setTitle("Hapus semua riwayat?").setMessage("Semua riwayat pesanan di perangkat cabang ini akan dihapus. Tindakan ini tidak dapat dibatalkan.").setNegativeButton("Batal",null).setPositiveButton("Hapus semua",(d,w)->{db.deleteAll();toast("Semua riwayat pesanan dihapus");showHistory();}).show();}
 
