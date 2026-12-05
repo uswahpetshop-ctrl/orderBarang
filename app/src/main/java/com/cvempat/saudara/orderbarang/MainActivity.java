@@ -261,7 +261,6 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                     b.append(cat.toUpperCase(Locale.ROOT)).append("\n");
                     for(JSONObject x:items){
                         b.append("• ").append(x.optString("name"))
-                         .append("  |  Kode: ").append(x.optString("code"))
                          .append("  |  Jumlah: ").append(x.optInt("qty"))
                          .append(" ").append(x.optString("unit")).append("\n");
                     }
@@ -358,9 +357,11 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
             PdfDocument.Page page=null;
             Canvas canvas=null;
             Paint body=new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint quantityPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
             Paint heading=new Paint(Paint.ANTI_ALIAS_FLAG);
             Paint title=new Paint(Paint.ANTI_ALIAS_FLAG);
-            body.setColor(Color.rgb(45,55,65)); body.setTextSize(10.5f); body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+            body.setColor(Color.rgb(45,55,65)); body.setTextSize(12f); body.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+            quantityPaint.setColor(Color.rgb(27,105,78)); quantityPaint.setTextSize(13.5f); quantityPaint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             heading.setColor(Color.rgb(27,105,78)); heading.setTextSize(13); heading.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             title.setColor(Color.rgb(32,42,55)); title.setTextSize(18); title.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
             int y=0;
@@ -385,20 +386,29 @@ private void confirmOrder(String note){if(basket.isEmpty()){toast("Keranjang mas
                         canvas.drawText(line,52,y,heading);
                         y+=20;
                     }else{
-                        String remaining=line;
+                        String itemLine=line.startsWith("• ") ? line.substring(2) : line;
+                        String[] parts=itemLine.split("  \\|  Jumlah: ",2);
+                        String itemName=parts[0].trim();
+                        String quantity=parts.length>1 ? parts[1].trim() : "";
+                        ArrayList<String> nameLines=new ArrayList<>();
+                        String remaining=itemName;
                         while(!remaining.isEmpty()){
-                            int count=body.breakText(remaining,true,495,null);
-                            if(count<=0)count=Math.min(remaining.length(),1);
-                            String part=remaining.substring(0,count);
-                            canvas.drawText(part,52,y,body);
+                            int count=body.breakText(remaining,true,350,null);
+                            if(count<=0)count=1;
+                            nameLines.add(remaining.substring(0,count));
                             remaining=remaining.substring(count).trim();
-                            y+=16;
-                            if(y>=790 && !remaining.isEmpty()){
-                                // Sisa baris akan dilanjutkan pada halaman berikutnya.
-                                carry="• "+remaining;
-                                break;
-                            }
                         }
+                        int rowHeight=Math.max(1,nameLines.size())*18;
+                        if(y+rowHeight>790){
+                            carry=line;
+                            break;
+                        }
+                        for(int n=0;n<nameLines.size();n++){
+                            canvas.drawText(nameLines.get(n),52,y,body);
+                            if(n==0 && !quantity.isEmpty())canvas.drawText(quantity,425,y,quantityPaint);
+                            y+=18;
+                        }
+                        y+=4;
                     }
                 }
                 pdf.finishPage(page);page=null;pageNumber++;
