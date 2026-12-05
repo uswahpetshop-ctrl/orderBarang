@@ -112,16 +112,10 @@ public class MainActivity extends Activity {
 
     private void showHome(){base("ORDER BARANG PET SHOP");homeScreenVisible=true;lastBackPressedAt=0L;
         TextView welcome=text("Cabang: "+branch,18,ink,true);screen.addView(welcome);gap(screen,8);
-        TextView info=text("Pemesanan stok barang • Tanpa harga • Bisa digunakan offline",13,Color.DKGRAY,false);screen.addView(info);gap(screen,18);
-        screen.addView(button("＋  BUAT PESANAN BARU · PILIH KATEGORI",this::startNewOrder));
-        screen.addView(button("⌕  CARI BARANG · SEMUA KATEGORI",()->{currentCategory="";showProductList(true);}));
+        screen.addView(button("＋  BUAT PESANAN · SEMUA KATEGORI",()->{basket.clear();activeDraftId=-1;activeDraftNote="";currentCategory="";showProductList(true);}));
         screen.addView(button("▤  DRAFT PESANAN ("+db.draftCount()+")",this::showDrafts));
         screen.addView(button("▤  RIWAYAT PESANAN",this::showHistory));
-        screen.addView(button("▦  LIHAT SELURUH KATALOG",()->{currentCategory="";showProductList(true);}));
-        screen.addView(button("⚙  PENGATURAN CABANG",()->askBranch(false)));
-        gap(screen,20);
-        TextView stat=text("Katalog tersedia saat ini: "+products.size()+" barang",13,Color.GRAY,false);screen.addView(stat);
-        TextView missing=text("Catatan: data katalog 6 kategori lainnya masih menunggu pelengkapan.",12,Color.GRAY,false);screen.addView(missing);
+        screen.addView(button("⚙  UBAH NAMA CABANG",()->askBranch(false)));
     }
     private void startNewOrder(){basket.clear();activeDraftId=-1;activeDraftNote="";showCategories();}
     private void openCategoriesFromBasket(){if(noteBox!=null)activeDraftNote=noteBox.getText().toString().trim();showCategories();}
