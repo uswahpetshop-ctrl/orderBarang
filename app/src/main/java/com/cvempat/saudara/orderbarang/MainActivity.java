@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
     private void showHome(){base("ORDER BARANG PET SHOP");
         TextView welcome=text("Cabang: "+branch,18,ink,true);screen.addView(welcome);gap(screen,8);
         TextView info=text("Pemesanan stok barang • Tanpa harga • Bisa digunakan offline",13,Color.DKGRAY,false);screen.addView(info);gap(screen,18);
-        screen.addView(button("＋  BUAT PESANAN BARU · PILIH KATEGORI",this::showCategories));
+        screen.addView(button("＋  BUAT PESANAN BARU · PILIH KATEGORI",this::startNewOrder));
         screen.addView(button("⌕  CARI BARANG · SEMUA KATEGORI",()->{currentCategory="";showProductList(true);}));
         screen.addView(button("▤  DRAFT PESANAN ("+db.draftCount()+")",this::showDrafts));
         screen.addView(button("▤  RIWAYAT PESANAN",this::showHistory));
@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
         TextView stat=text("Katalog tersedia saat ini: "+products.size()+" barang",13,Color.GRAY,false);screen.addView(stat);
         TextView missing=text("Catatan: data katalog 6 kategori lainnya masih menunggu pelengkapan.",12,Color.GRAY,false);screen.addView(missing);
     }
+    private void startNewOrder(){basket.clear();activeDraftId=-1;showCategories();}
     private void askBranch(boolean first){
         EditText input=new EditText(this); input.setSingleLine(true); input.setHint("Contoh: Cabang Surabaya"); input.setText(branch);
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(first?"Nama Cabang":"Ubah Nama Cabang")
